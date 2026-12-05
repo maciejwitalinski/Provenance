@@ -35,6 +35,76 @@ scripts/
   smoke-mcp.mjs end-to-end check: spawns the built server over stdio and exercises every tool
 ```
 
+## Database schema
+
+Three TypeORM entities in SQLite (`data/assets.sqlite`), plus two FTS5 virtual tables that back `search`. Dashed lines are logical relations — SQLite has no `FOREIGN KEY` constraints here, referential integrity is maintained in the service layer. The FTS5 tables are derived data, rebuilt from the rows on demand.
+
+```mermaid
+erDiagram
+    assets {
+        varchar id PK "UUID"
+        varchar name
+        varchar type "indexed, default 'item'"
+        text description
+        text notes
+        varchar purchaseDate "ISO date string"
+        integer warrantyMonths
+        varchar warrantyExpiresAt "ISO date string"
+        varchar serialNumber
+        varchar barcode "indexed"
+        varchar location
+        varchar parentId "indexed, self-reference"
+        text tags "JSON array"
+        text metadata "JSON object"
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    documents {
+        varchar id PK "UUID"
+        varchar assetId "FK to assets.id, indexed"
+        varchar fileName
+        varchar mimeType
+        varchar kind "indexed: receipt / warranty / manual / photo / other"
+        integer sizeBytes
+        varchar storagePath "file under DOCUMENTS_DIR"
+        text ocrText "extracted or provided text"
+        datetime createdAt
+    }
+
+    document_pages {
+        varchar id PK "UUID"
+        varchar documentId "FK to documents.id, indexed"
+        integer pageNumber
+        varchar storagePath "page image under DOCUMENTS_DIR"
+        varchar mimeType
+        integer sizeBytes
+        text ocrText "per-page extracted text"
+        datetime createdAt
+    }
+
+    asset_search {
+        varchar asset_id "UNINDEXED, points to assets.id"
+        varchar name "FTS5 indexed"
+        varchar body "FTS5 indexed"
+    }
+
+    document_search {
+        varchar document_id "UNINDEXED, points to documents.id"
+        varchar asset_id "UNINDEXED, points to assets.id"
+        varchar page_number "UNINDEXED"
+        varchar text "FTS5 indexed"
+    }
+
+    assets ||..o{ assets : "parentId (parts tree)"
+    assets ||..o{ documents : "assetId"
+    documents ||..o{ document_pages : "documentId"
+    assets ||..o{ asset_search : "FTS5 mirror"
+    documents ||..o{ document_search : "FTS5 mirror"
+```
+
+Rendered copies of the diagram: [docs/database-schema.svg](docs/database-schema.svg) and [docs/database-schema.png](docs/database-schema.png) — regenerate them from the diagram above after schema changes.
+
 ## Getting started
 
 ```bash
