@@ -9,7 +9,7 @@ MCP-driven registry for household devices, parts and purchase documents. There i
 - **Warranty** — the end date is computed from `purchaseDate + warrantyMonths` (or an explicit `warrantyExpiresAt`), and every read returns a warranty block: `active` / `expired` / `unknown` plus the computed `endsAt`.
 - **Documents** — receipts, warranty cards, manuals, photos attached to assets. Single files or multi-page documents: a manual can be stored page by page (`pages` in `add_document`), each page optionally with its own image and extracted text. Images are OCR-ed automatically with [tesseract](https://github.com/tesseract-ocr/tesseract) when it is installed; agents can also pass pre-extracted text.
 - **Barcodes** — products carry an EAN/UPC code; store it in the `barcode` field. `lookup_barcode` matches it against the registry first and then against public databases. Public databases cover food and cosmetics well but rarely household electronics — for appliances the useful path is the model number from the rating plate, which the agent searches the web for.
-- **Search** — SQLite FTS5 full-text index over asset fields (including barcodes and serial numbers) and document OCR text, so "paragon 2024 ibanez" finds both the asset and the receipt scan.
+- **Search** — SQLite FTS5 full-text index over asset fields (including barcodes and serial numbers) and document OCR text, so "receipt 2024 ibanez" finds both the asset and the receipt scan.
 
 ## Stack
 
@@ -169,9 +169,9 @@ The server sends model-facing `instructions` on connect, explaining the asset/pa
 
 ### Example flow
 
-> "Kiedy kupiłem gitarę Ibanez i do kiedy mam gwarancję?"
+> "When did I buy the Ibanez guitar and until when is the warranty valid?"
 
-1. `search("ibanez gwarancja")` → asset id (plus receipt hits from OCR text)
+1. `search("ibanez warranty")` → asset id (plus receipt hits from OCR text)
 2. `get_asset(id)` → `asset.purchaseDate: "2024-10-27"`, `asset.warranty: { status: "expired", endsAt: "2025-10-27", months: 12 }`
 3. The agent answers with the date and the warranty status.
 
@@ -184,7 +184,7 @@ A manual without a single stored file is added page by page — the agent reads 
   "name": "add_document",
   "arguments": {
     "assetId": "…",
-    "fileName": "instrukcja-ibanez.pdf",
+    "fileName": "ibanez-manual.pdf",
     "kind": "manual",
     "pages": [
       { "ocrText": "page 1 text…" },
