@@ -54,6 +54,27 @@ describe('AssetsService', () => {
     it('rejects unknown parentId', async () => {
       await expect(context.assets.create({ name: 'X', parentId: 'missing' })).rejects.toThrow();
     });
+
+    it('stores, finds and clears the barcode', async () => {
+      const created = await context.assets.create({
+        name: 'Bosch pralka',
+        barcode: ' 5901234123455 ',
+      });
+      expect(created.barcode).toBe('5901234123455');
+      const matches = await context.assets.findByBarcode('5901234123455');
+      expect(matches.map((asset) => asset.id)).toEqual([created.id]);
+      const updated = await context.assets.update(created.id, { barcode: null });
+      expect(updated.barcode).toBeNull();
+      expect(await context.assets.findByBarcode('5901234123455')).toEqual([]);
+    });
+
+    it('returns every asset sharing a barcode', async () => {
+      const first = await context.assets.create({ name: 'Pralka 1', barcode: '5900000000001' });
+      const second = await context.assets.create({ name: 'Pralka 2', barcode: '5900000000001' });
+      const matches = await context.assets.findByBarcode('5900000000001');
+      expect(matches).toHaveLength(2);
+      expect(matches.map((asset) => asset.id).sort()).toEqual([first.id, second.id].sort());
+    });
   });
 
   describe('warranty', () => {

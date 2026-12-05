@@ -13,6 +13,7 @@ export interface AssetView {
   warrantyExpiresAt: string | null;
   warranty: WarrantyInfo;
   serialNumber: string | null;
+  barcode: string | null;
   location: string | null;
   parentId: string | null;
   tags: string[];
@@ -39,6 +40,7 @@ export const toAssetView = (asset: Asset): AssetView => ({
   warrantyExpiresAt: asset.warrantyExpiresAt,
   warranty: describeWarranty(asset),
   serialNumber: asset.serialNumber,
+  barcode: asset.barcode,
   location: asset.location,
   parentId: asset.parentId,
   tags: asset.tags,

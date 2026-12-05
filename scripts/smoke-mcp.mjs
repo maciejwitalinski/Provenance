@@ -11,6 +11,7 @@ const serverEnv = {
   DB_PATH: join(documentsDir, 'smoke.sqlite'),
   DOCUMENTS_DIR: join(documentsDir, 'documents'),
   OCR_ENABLED: 'false',
+  BARCODE_OUTER_ENABLED: 'false',
   MCP_TRANSPORT: 'stdio',
 };
 
@@ -53,11 +54,12 @@ try {
         'delete_document',
         'get_asset',
         'list_assets',
+        'lookup_barcode',
         'read_document',
         'search',
         'update_asset',
       ]),
-    `tools/list exposes 9 tools: ${toolNames.join(', ')}`,
+    `tools/list exposes 10 tools: ${toolNames.join(', ')}`,
   );
 
   const purchaseDate = new Date(Date.now() - 1000 * 60 * 60 * 24 * 400).toISOString().slice(0, 10);
@@ -161,6 +163,22 @@ try {
 
   const deletedDocument = await callTool('delete_document', { id: receipt.document.id });
   expect(deletedDocument.deleted === true, 'delete_document succeeds');
+
+  const washer = await callTool('create_asset', {
+    name: 'Bosch pralka',
+    type: 'appliance',
+    barcode: '5901234123455',
+  });
+  const barcodeHit = await callTool('lookup_barcode', { barcode: '5901234123455' });
+  expect(
+    barcodeHit.matches.some((match) => match.id === washer.id),
+    'lookup_barcode finds the asset by barcode',
+  );
+  const barcodeMiss = await callTool('lookup_barcode', { barcode: '0000000000000' });
+  expect(
+    barcodeMiss.matches.length === 0 && barcodeMiss.source === 'disabled',
+    'lookup_barcode skips the outer database when disabled',
+  );
 
   console.log(`SMOKE OK (${results.length} checks)`);
   for (const line of results) {

@@ -107,6 +107,7 @@ export class SearchService implements OnModuleInit {
       asset.notes,
       asset.tags.join(' '),
       asset.serialNumber,
+      asset.barcode,
       asset.location,
     ]
       .filter((part): part is string => Boolean(part))
