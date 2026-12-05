@@ -35,7 +35,7 @@ export const configuration = (): AppConfig => ({
     documentsDir: process.env.DOCUMENTS_DIR ?? 'data/documents',
   },
   mcp: {
-    name: process.env.MCP_SERVER_NAME ?? 'assets-storage',
+    name: process.env.MCP_SERVER_NAME ?? 'provenance',
     version: process.env.MCP_SERVER_VERSION ?? '0.1.0',
     transport: process.env.MCP_TRANSPORT === 'http' ? 'http' : 'stdio',
     port: toInteger(process.env.PORT, 3000),

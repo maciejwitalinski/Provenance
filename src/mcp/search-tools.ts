@@ -18,7 +18,7 @@ export class SearchTools {
   @Tool({
     name: 'search',
     description:
-      'Full-text search across assets and their documents, including OCR text of receipts. Use it first to find asset ids, then get_asset for details. Example queries: "ibanez warranty", "paragon 2024", "drone motors".',
+      'Full-text search (tool name: "search") across assets and their documents, including OCR text of receipts. Use it first to find asset ids, then get_asset for details. Example queries: "ibanez warranty", "paragon 2024", "drone motors".',
     inputSchema: searchSchema,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
