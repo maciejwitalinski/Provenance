@@ -32,7 +32,7 @@ const stubConfig = (values: Record<string, unknown>): ConfigService =>
   }) as unknown as ConfigService;
 
 export const createTestContext = async (): Promise<TestContext> => {
-  const documentsDir = mkdtempSync(join(tmpdir(), 'assets-storage-test-'));
+  const documentsDir = mkdtempSync(join(tmpdir(), 'provenance-test-'));
   const dataSource = new DataSource({
     type: 'better-sqlite3',
     database: ':memory:',

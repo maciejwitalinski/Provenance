@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
 const ROOT = join(import.meta.dirname, '..');
-const documentsDir = mkdtempSync(join(tmpdir(), 'assets-storage-smoke-'));
+const documentsDir = mkdtempSync(join(tmpdir(), 'provenance-smoke-'));
 const serverEnv = {
   ...process.env,
   DB_PATH: join(documentsDir, 'smoke.sqlite'),

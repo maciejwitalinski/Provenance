@@ -1,4 +1,4 @@
-# assets-storage
+# provenance
 
 MCP-driven registry for household devices, parts and purchase documents. There is no UI on purpose: the whole interface is an AI agent talking to the MCP server. Ask "when was my Ibanez guitar bought and until when is the warranty valid?" and the agent finds the asset, reads the purchase date and warranty, and answers.
 
@@ -65,9 +65,9 @@ Any MCP client works. Example configuration for a client that spawns local serve
 ```json
 {
   "mcpServers": {
-    "assets-storage": {
+    "provenance": {
       "command": "node",
-      "args": ["/absolute/path/to/assets-storage/dist/main.js"],
+      "args": ["/absolute/path/to/provenance/dist/main.js"],
       "env": {
         "DB_PATH": "/absolute/path/to/data/assets.sqlite",
         "DOCUMENTS_DIR": "/absolute/path/to/data/documents"
