@@ -6,6 +6,7 @@ import { DataSource } from 'typeorm';
 import { AssetsService } from '../assets/assets.service.js';
 import { Asset } from '../assets/asset.entity.js';
 import { Document } from '../documents/document.entity.js';
+import { DocumentPage } from '../documents/document-page.entity.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { OcrService } from '../documents/ocr.service.js';
 import { StorageService } from '../documents/storage.service.js';
@@ -35,7 +36,7 @@ export const createTestContext = async (): Promise<TestContext> => {
   const dataSource = new DataSource({
     type: 'better-sqlite3',
     database: ':memory:',
-    entities: [Asset, Document],
+    entities: [Asset, Document, DocumentPage],
     synchronize: true,
   });
   await dataSource.initialize();
@@ -45,6 +46,7 @@ export const createTestContext = async (): Promise<TestContext> => {
   const ocr = new OcrService(stubConfig({ 'ocr.enabled': false, 'ocr.languages': 'eng' }));
   const documents = new DocumentsService(
     dataSource.getRepository(Document),
+    dataSource.getRepository(DocumentPage),
     dataSource.getRepository(Asset),
     storage,
     ocr,

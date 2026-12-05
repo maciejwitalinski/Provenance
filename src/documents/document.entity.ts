@@ -21,21 +21,21 @@ export class Document {
   @Column({ type: 'varchar' })
   assetId: string;
 
-  @Column({ type: 'varchar' })
-  fileName: string;
+  @Column({ type: 'varchar', nullable: true })
+  fileName: string | null;
 
-  @Column({ type: 'varchar' })
-  mimeType: string;
+  @Column({ type: 'varchar', nullable: true })
+  mimeType: string | null;
 
   @Index()
   @Column({ type: 'varchar', default: 'other' })
   kind: DocumentKind;
 
-  @Column({ type: 'integer' })
-  sizeBytes: number;
+  @Column({ type: 'integer', nullable: true })
+  sizeBytes: number | null;
 
-  @Column({ type: 'varchar' })
-  storagePath: string;
+  @Column({ type: 'varchar', nullable: true })
+  storagePath: string | null;
 
   @Column({ type: 'text', nullable: true })
   ocrText: string | null;

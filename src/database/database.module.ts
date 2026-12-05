@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { Asset } from '../assets/asset.entity.js';
 import { AppConfig } from '../config/configuration.js';
 import { Document } from '../documents/document.entity.js';
+import { DocumentPage } from '../documents/document-page.entity.js';
 
 @Module({
   imports: [
@@ -19,7 +20,7 @@ import { Document } from '../documents/document.entity.js';
         return {
           type: 'better-sqlite3' as const,
           database,
-          entities: [Asset, Document],
+          entities: [Asset, Document, DocumentPage],
           synchronize: config.getOrThrow<boolean>('database.synchronize'),
         };
       },

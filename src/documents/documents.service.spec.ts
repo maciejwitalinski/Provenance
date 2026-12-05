@@ -1,4 +1,4 @@
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { createTestContext, TestContext } from '../testing/harness.js';
 
 const CONTENT = Buffer.from('PARAGON 2024 ibanez as53c');
@@ -92,5 +92,111 @@ describe('DocumentsService', () => {
     await expect(stat(`${context.documentsDir}/${document.storagePath}`)).rejects.toThrow();
     const { documents } = await context.search.search('paragon');
     expect(documents).toHaveLength(0);
+  });
+
+  describe('pages', () => {
+    it('adds a multi-page document without a main file', async () => {
+      const { document, pages, ocr, pagesOcr } = await context.documents.add({
+        assetId,
+        kind: 'manual',
+        pages: [
+          { ocrText: 'Rozdzial 1: montaz' },
+          { pageNumber: 5, ocrText: 'Rozdzial 5: strojenie' },
+        ],
+      });
+      expect(document.storagePath).toBeNull();
+      expect(document.fileName).toBeNull();
+      expect(document.sizeBytes).toBeNull();
+      expect(pages.map((page) => page.pageNumber)).toEqual([1, 5]);
+      expect(ocr).toBe('skipped');
+      expect(pagesOcr).toEqual([
+        { pageNumber: 1, ocr: 'done' },
+        { pageNumber: 5, ocr: 'done' },
+      ]);
+    });
+
+    it('stores page images', async () => {
+      const content = Buffer.from('page-image-bytes');
+      const { pages } = await context.documents.add({
+        assetId,
+        pages: [{ contentBase64: content.toString('base64'), mimeType: 'image/png' }],
+      });
+      expect(pages[0].mimeType).toBe('image/png');
+      expect(pages[0].sizeBytes).toBe(content.byteLength);
+      const stored = await readFile(`${context.documentsDir}/${pages[0].storagePath}`);
+      expect(stored.equals(content)).toBe(true);
+    });
+
+    it('requires mimeType for page content', async () => {
+      await expect(
+        context.documents.add({
+          assetId,
+          pages: [{ contentBase64: Buffer.from('x').toString('base64') }],
+        }),
+      ).rejects.toThrow('mimeType');
+    });
+
+    it('rejects duplicate page numbers', async () => {
+      await expect(
+        context.documents.add({
+          assetId,
+          pages: [{ pageNumber: 1 }, { pageNumber: 1 }],
+        }),
+      ).rejects.toThrow('Duplicate');
+    });
+
+    it('requires content or pages', async () => {
+      await expect(
+        context.documents.add({ assetId, fileName: 'x.txt' }),
+      ).rejects.toThrow('contentBase64 or pages');
+    });
+
+    it('indexes page text with page numbers', async () => {
+      await context.documents.add({
+        assetId,
+        fileName: 'instrukcja.txt',
+        kind: 'manual',
+        pages: [{ ocrText: 'strojenie strun' }, { ocrText: 'montaz mostka' }],
+      });
+      const { documents } = await context.search.search('strojenie');
+      expect(documents).toHaveLength(1);
+      expect(documents[0].pageNumber).toBe(1);
+      expect(documents[0].fileName).toBe('instrukcja.txt');
+
+      const byFileName = await context.search.search('instrukcja');
+      expect(byFileName.documents).toHaveLength(1);
+      expect(byFileName.documents[0].pageNumber).toBe(0);
+    });
+
+    it('reads a single page', async () => {
+      const content = Buffer.from('page-two-bytes');
+      const { document } = await context.documents.add({
+        assetId,
+        pages: [{ contentBase64: content.toString('base64'), mimeType: 'image/png' }],
+      });
+      const page = await context.documents.findPage(document.id, 1);
+      const stored = await context.documents.readPageContent(page);
+      expect(stored.equals(content)).toBe(true);
+      await expect(context.documents.findPage(document.id, 9)).rejects.toThrow();
+    });
+
+    it('removes pages together with the document', async () => {
+      const { document, pages } = await context.documents.add({
+        assetId,
+        pages: [
+          {
+            contentBase64: Buffer.from('a').toString('base64'),
+            mimeType: 'image/png',
+            ocrText: 'aaa',
+          },
+        ],
+      });
+      await context.documents.remove(document.id);
+      for (const page of pages) {
+        await expect(stat(`${context.documentsDir}/${page.storagePath}`)).rejects.toThrow();
+      }
+      const { documents } = await context.search.search('aaa');
+      expect(documents).toHaveLength(0);
+    });
   });
 });
