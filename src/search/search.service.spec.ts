@@ -84,6 +84,20 @@ describe('SearchService', () => {
     expect(assets).toHaveLength(2);
   });
 
+  it('finds page text of multi-page documents', async () => {
+    const asset = await context.assets.create({ name: 'Ibanez AS53C' });
+    await context.documents.add({
+      assetId: asset.id,
+      fileName: 'instrukcja.txt',
+      kind: 'manual',
+      pages: [{ ocrText: 'jak stroic gitare' }, { ocrText: 'jak zmienic struny' }],
+    });
+    const { documents } = await context.search.search('struny');
+    expect(documents).toHaveLength(1);
+    expect(documents[0].pageNumber).toBe(2);
+    expect(documents[0].fileName).toBe('instrukcja.txt');
+  });
+
   it('unindexes assets together with their documents', async () => {
     const asset = await context.assets.create({ name: 'Drone build', description: 'quadcopter' });
     await context.documents.add({

@@ -16,7 +16,7 @@ const SERVER_INSTRUCTIONS = [
   'Model:',
   '- An asset is anything worth tracking. Parts and components of a bigger asset are assets themselves, linked with parentId (e.g. a drone with motor and propeller children).',
   '- Purchase facts live on the asset: purchaseDate, warrantyMonths or warrantyExpiresAt, serialNumber. get_asset returns a computed warranty block (status active/expired/unknown, endsAt).',
-  '- Documents (receipts, warranty cards, manuals, photos) attach to assets via add_document; their text, including OCR of receipt photos, is indexed by the search tool.',
+  '- Documents (receipts, warranty cards, manuals, photos) attach to assets via add_document, either as a single file or as a multi-page document via the pages parameter; their text, including OCR of receipt photos and per-page text of manuals, is indexed by the search tool.',
   '',
   'Workflow for questions like "when was my guitar bought and until when is the warranty valid?": search for the item, call get_asset, read asset.warranty and asset.purchaseDate, then answer.',
 ].join('\n');

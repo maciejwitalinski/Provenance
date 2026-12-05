@@ -116,6 +116,32 @@ try {
     'search finds the receipt through OCR text',
   );
 
+  const manual = await callTool('add_document', {
+    assetId: guitar.id,
+    fileName: 'instrukcja-ibanez.txt',
+    kind: 'manual',
+    pages: [
+      { ocrText: 'Rozdzial 1: montaz quick-release' },
+      { ocrText: 'Rozdzial 2: strojenie i ustawienie strun' },
+    ],
+  });
+  expect(
+    manual.pages.length === 2 && manual.pages[1].pageNumber === 2,
+    'multi-page manual stored page by page',
+  );
+
+  const pageHit = await callTool('search', { query: 'strojenie' });
+  expect(
+    pageHit.documents.some((hit) => hit.id === manual.document.id && hit.pageNumber === 2),
+    'search finds the manual page together with its page number',
+  );
+
+  const pageRead = await callTool('read_document', { id: manual.document.id, page: 2 });
+  expect(
+    typeof pageRead.page?.ocrText === 'string' && pageRead.page.ocrText.includes('strojenie'),
+    'read_document returns the requested page',
+  );
+
   const listed = await callTool('list_assets', { type: 'guitar' });
   expect(listed.total === 1, 'list_assets filters by type');
 

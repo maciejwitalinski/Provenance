@@ -160,6 +160,20 @@ describe('AssetsService', () => {
       expect(motorDetail.parent).toEqual({ id: drone.id, name: 'Home-built drone' });
     });
 
+    it('includes document pages in getDetail', async () => {
+      const asset = await context.assets.create({ name: 'Ibanez AS53C' });
+      await context.documents.add({
+        assetId: asset.id,
+        fileName: 'manual.txt',
+        kind: 'manual',
+        pages: [{ ocrText: 'page one' }, { ocrText: 'page two' }],
+      });
+      const detail = await context.assets.getDetail(asset.id);
+      expect(detail.documents).toHaveLength(1);
+      expect(detail.documents[0].pages.map((page) => page.pageNumber)).toEqual([1, 2]);
+      expect(detail.documents[0].pages[1].ocrText).toBe('page two');
+    });
+
     it('rejects unknown id in getDetail', async () => {
       await expect(context.assets.getDetail('missing')).rejects.toThrow();
     });

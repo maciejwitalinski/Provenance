@@ -174,11 +174,23 @@ export class AssetsService {
       this.documents.listByAsset(id),
       asset.parentId ? this.assets.findOneBy({ id: asset.parentId }) : Promise.resolve(null),
     ]);
+    const pages = await this.documents.listPages(documents.map((document) => document.id));
+    const pagesByDocument = new Map<string, typeof pages>();
+    for (const page of pages) {
+      const list = pagesByDocument.get(page.documentId) ?? [];
+      list.push(page);
+      pagesByDocument.set(page.documentId, list);
+    }
     return {
       asset: toAssetView(asset),
       parts: parts.map(toAssetView),
       parent: parent ? { id: parent.id, name: parent.name } : null,
-      documents: documents.map(toDocumentView),
+      documents: documents.map((document) =>
+        toDocumentView(
+          document,
+          pagesByDocument.get(document.id) ?? [],
+        ),
+      ),
     };
   }
 

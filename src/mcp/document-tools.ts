@@ -3,23 +3,53 @@ import { Tool } from '@nestjs/mcp';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { DOCUMENT_KINDS } from '../documents/document.entity.js';
-import { toDocumentView, DocumentView } from '../documents/document.views.js';
-import { DocumentsService, OcrOutcome } from '../documents/documents.service.js';
+import {
+  DocumentView,
+  toDocumentPageView,
+  toDocumentView,
+} from '../documents/document.views.js';
+import { DocumentsService, OcrOutcome, PageOcrOutcome } from '../documents/documents.service.js';
 
-const addDocumentSchema = z.object({
-  assetId: z.string().min(1).describe('Id of the asset this document belongs to'),
-  fileName: z.string().min(1).describe('Original file name, e.g. "paragon-ibanez.jpg"'),
-  mimeType: z.string().min(1).describe('MIME type, e.g. image/jpeg or application/pdf'),
-  contentBase64: z.string().min(4).describe('Full file content encoded as base64'),
-  kind: z
-    .enum(DOCUMENT_KINDS)
+const addDocumentPageSchema = z.object({
+  pageNumber: z
+    .number()
+    .int()
+    .positive()
     .nullish()
-    .describe('Document category; defaults to "other"'),
-  ocrText: z
+    .describe('1-based page number; defaults to the position of the page in the pages array'),
+  contentBase64: z.string().nullish().describe('Page image as base64, e.g. a scan of the page'),
+  mimeType: z
     .string()
     .nullish()
-    .describe('Pre-extracted text, e.g. from a receipt. When omitted and the file is an image, OCR runs automatically if tesseract is installed.'),
+    .describe('Required when contentBase64 is provided, e.g. image/png'),
+  ocrText: z.string().nullish().describe('Text extracted from this page, e.g. by the agent'),
 });
+
+const addDocumentSchema = z
+  .object({
+    assetId: z.string().min(1).describe('Id of the asset this document belongs to'),
+    fileName: z
+      .string()
+      .nullish()
+      .describe('File name, e.g. "instrukcja.pdf"; required when contentBase64 is provided'),
+    mimeType: z.string().nullish().describe('MIME type of the main file, e.g. application/pdf'),
+    contentBase64: z
+      .string()
+      .nullish()
+      .describe('Main file content as base64; provide this or pages (or both)'),
+    kind: z.enum(DOCUMENT_KINDS).nullish().describe('Document category; defaults to "other"'),
+    ocrText: z
+      .string()
+      .nullish()
+      .describe('Pre-extracted text for the document as a whole; images are OCR-ed automatically when possible'),
+    pages: z
+      .array(addDocumentPageSchema)
+      .nullish()
+      .describe('Pages of a multi-page document, in order; each page can carry an image, extracted text, or both'),
+  })
+  .refine((input) => input.contentBase64 != null || (input.pages?.length ?? 0) > 0, {
+    message: 'Provide contentBase64 or pages',
+  });
 
 const readDocumentSchema = z.object({
   id: z.string().min(1).describe('Document id'),
@@ -27,7 +57,19 @@ const readDocumentSchema = z.object({
     .boolean()
     .nullish()
     .describe('Include the file content: a native image block for images, base64 in JSON otherwise'),
+  page: z
+    .number()
+    .int()
+    .positive()
+    .nullish()
+    .describe('Read a specific page of a multi-page document instead of the main file'),
 });
+
+interface ReadDocumentPayload {
+  document: DocumentView;
+  page?: ReturnType<typeof toDocumentPageView>;
+  contentBase64?: string;
+}
 
 @Injectable()
 export class DocumentTools {
@@ -36,43 +78,80 @@ export class DocumentTools {
   @Tool({
     name: 'add_document',
     description:
-      'Attach a document (receipt, warranty card, manual, photo) to an asset. The file is stored and its text indexed for full-text search; images are OCR-ed automatically when possible. Maximum size 25 MiB.',
+      'Attach a document (receipt, warranty card, manual, photo) to an asset. Provide a single file via contentBase64, a multi-page document via pages (in order; each page can carry an image and/or extracted text), or both. The text is indexed for full-text search; images are OCR-ed automatically when possible. Maximum size per file 25 MiB.',
     inputSchema: addDocumentSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   })
   async addDocument(
     input: z.infer<typeof addDocumentSchema>,
-  ): Promise<{ document: DocumentView; ocr: OcrOutcome }> {
-    const { document, ocr } = await this.documents.add(input);
-    return { document: toDocumentView(document), ocr };
+  ): Promise<{
+    document: DocumentView;
+    pages: ReturnType<typeof toDocumentPageView>[];
+    ocr: OcrOutcome;
+    pagesOcr: PageOcrOutcome[];
+  }> {
+    const { document, pages, ocr, pagesOcr } = await this.documents.add(input);
+    return {
+      document: toDocumentView(document, pages),
+      pages: pages.map(toDocumentPageView),
+      ocr,
+      pagesOcr,
+    };
   }
 
   @Tool({
     name: 'read_document',
     description:
-      'Get a document by id, optionally including its file content. For images the content is returned as a native image block so vision-capable agents can look at it, e.g. a receipt photo.',
+      'Get a document by id with its pages and OCR text, optionally including file content: the main file, or one specific page with the page parameter. Image content is returned as a native image block so vision-capable agents can look at it.',
     inputSchema: readDocumentSchema,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
-  async readDocument(input: z.infer<typeof readDocumentSchema>): Promise<DocumentView | CallToolResult> {
-    const { document, content } = await this.documents.readContent(input.id);
-    if (!input.includeContent) {
-      return toDocumentView(document);
+  async readDocument(
+    input: z.infer<typeof readDocumentSchema>,
+  ): Promise<ReadDocumentPayload | CallToolResult> {
+    if (input.page) {
+      const document = await this.documents.getOrFail(input.id);
+      const page = await this.documents.findPage(input.id, input.page);
+      const allPages = await this.documents.listPages([input.id]);
+      const payload: ReadDocumentPayload = {
+        document: toDocumentView(document, allPages),
+        page: toDocumentPageView(page),
+      };
+      if (!input.includeContent) {
+        return payload;
+      }
+      const content = await this.documents.readPageContent(page);
+      return this.withContent(payload, page.mimeType, content);
     }
-    if (document.mimeType.startsWith('image/')) {
+
+    const { document, content } = await this.documents.readContent(input.id);
+    const allPages = await this.documents.listPages([input.id]);
+    const payload: ReadDocumentPayload = { document: toDocumentView(document, allPages) };
+    if (!input.includeContent) {
+      return payload;
+    }
+    return this.withContent(payload, document.mimeType, content);
+  }
+
+  private withContent(
+    payload: ReadDocumentPayload,
+    mimeType: string | null,
+    content: Buffer,
+  ): ReadDocumentPayload | CallToolResult {
+    if (mimeType?.startsWith('image/')) {
       return {
         content: [
-          { type: 'text', text: JSON.stringify(toDocumentView(document)) },
-          { type: 'image', data: content.toString('base64'), mimeType: document.mimeType },
+          { type: 'text', text: JSON.stringify(payload) },
+          { type: 'image', data: content.toString('base64'), mimeType },
         ],
       };
     }
-    return { ...toDocumentView(document), contentBase64: content.toString('base64') };
+    return { ...payload, contentBase64: content.toString('base64') };
   }
 
   @Tool({
     name: 'delete_document',
-    description: 'Delete a document and remove its stored file.',
+    description: 'Delete a document, its pages and their stored files.',
     inputSchema: z.object({ id: z.string().min(1).describe('Document id') }),
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   })

@@ -7,7 +7,7 @@ MCP-driven registry for household devices, parts and purchase documents. There i
 - **Assets** — anything worth tracking: a drone you built, a guitar, a laptop, a tool. Each asset can carry a purchase date, warranty (months or explicit end date), serial number, location, tags and arbitrary metadata.
 - **Parts** — components of a bigger asset are assets themselves, linked with `parentId` (drone → motor → propeller).
 - **Warranty** — the end date is computed from `purchaseDate + warrantyMonths` (or an explicit `warrantyExpiresAt`), and every read returns a warranty block: `active` / `expired` / `unknown` plus the computed `endsAt`.
-- **Documents** — receipts, warranty cards, manuals, photos attached to assets. Images are OCR-ed automatically with [tesseract](https://github.com/tesseract-ocr/tesseract) when it is installed; agents can also pass pre-extracted text.
+- **Documents** — receipts, warranty cards, manuals, photos attached to assets. Single files or multi-page documents: a manual can be stored page by page (`pages` in `add_document`), each page optionally with its own image and extracted text. Images are OCR-ed automatically with [tesseract](https://github.com/tesseract-ocr/tesseract) when it is installed; agents can also pass pre-extracted text.
 - **Search** — SQLite FTS5 full-text index over asset fields and document OCR text, so "paragon 2024 ibanez" finds both the asset and the receipt scan.
 
 ## Stack
@@ -89,9 +89,9 @@ The server sends model-facing `instructions` on connect, explaining the asset/pa
 | `get_asset` | Full detail: computed warranty, direct parts, parent, documents incl. OCR text |
 | `list_assets` | Browse with filters (query, type, tag, parent) and paging |
 | `search` | FTS5 across assets and document text |
-| `add_document` | Attach a receipt/manual/photo (base64); auto-OCR for images |
-| `read_document` | Read metadata; `includeContent=true` returns images as native image blocks |
-| `delete_document` | Delete document and stored file |
+| `add_document` | Attach a receipt/manual/photo (base64): a single file, a multi-page document via `pages`, or both; auto-OCR for images |
+| `read_document` | Read metadata and pages; `includeContent=true` returns images as native image blocks, `page=N` reads one page |
+| `delete_document` | Delete the document, its pages and their stored files |
 
 ### Example flow
 
@@ -100,6 +100,27 @@ The server sends model-facing `instructions` on connect, explaining the asset/pa
 1. `search("ibanez gwarancja")` → asset id (plus receipt hits from OCR text)
 2. `get_asset(id)` → `asset.purchaseDate: "2024-10-27"`, `asset.warranty: { status: "expired", endsAt: "2025-10-27", months: 12 }`
 3. The agent answers with the date and the warranty status.
+
+### Multi-page manuals
+
+A manual without a single stored file is added page by page — the agent reads the pages itself (PDF or photos) and passes the text, the page scans, or both:
+
+```json
+{
+  "name": "add_document",
+  "arguments": {
+    "assetId": "…",
+    "fileName": "instrukcja-ibanez.pdf",
+    "kind": "manual",
+    "pages": [
+      { "ocrText": "page 1 text…" },
+      { "contentBase64": "…", "mimeType": "image/png", "ocrText": "page 2 text…" }
+    ]
+  }
+}
+```
+
+`search` returns page-level hits with the page number, and `read_document` with `page=N` returns that page (image content comes back as a native image block for vision-capable agents).
 
 ## OCR
 
@@ -122,5 +143,6 @@ Schema changes during development rely on `DB_SYNCHRONIZE=true` (default). For a
 ## Roadmap
 
 - Embedding-based semantic search (RAG) as an alternative to FTS5 for fuzzy questions
+- Best-effort PDF text extraction (e.g. pdftotext) as another automatic extractor next to tesseract
 - Attachment kinds beyond documents (e.g. build logs, firmware versions)
 - Optional read-only REST/health endpoints for monitoring
