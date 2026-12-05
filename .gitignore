@@ -3,4 +3,5 @@ dist/
 coverage/
 data/
 .env
+.opencode/
 *.log
