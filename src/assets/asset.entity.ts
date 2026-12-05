@@ -39,6 +39,10 @@ export class Asset {
   @Column({ type: 'varchar', nullable: true })
   serialNumber: string | null;
 
+  @Index()
+  @Column({ type: 'varchar', nullable: true })
+  barcode: string | null;
+
   @Column({ type: 'varchar', nullable: true })
   location: string | null;
 

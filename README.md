@@ -8,7 +8,8 @@ MCP-driven registry for household devices, parts and purchase documents. There i
 - **Parts** — components of a bigger asset are assets themselves, linked with `parentId` (drone → motor → propeller).
 - **Warranty** — the end date is computed from `purchaseDate + warrantyMonths` (or an explicit `warrantyExpiresAt`), and every read returns a warranty block: `active` / `expired` / `unknown` plus the computed `endsAt`.
 - **Documents** — receipts, warranty cards, manuals, photos attached to assets. Single files or multi-page documents: a manual can be stored page by page (`pages` in `add_document`), each page optionally with its own image and extracted text. Images are OCR-ed automatically with [tesseract](https://github.com/tesseract-ocr/tesseract) when it is installed; agents can also pass pre-extracted text.
-- **Search** — SQLite FTS5 full-text index over asset fields and document OCR text, so "paragon 2024 ibanez" finds both the asset and the receipt scan.
+- **Barcodes** — products carry an EAN/UPC code; store it in the `barcode` field. `lookup_barcode` matches it against the registry first and then against public databases. Public databases cover food and cosmetics well but rarely household electronics — for appliances the useful path is the model number from the rating plate, which the agent searches the web for.
+- **Search** — SQLite FTS5 full-text index over asset fields (including barcodes and serial numbers) and document OCR text, so "paragon 2024 ibanez" finds both the asset and the receipt scan.
 
 ## Stack
 
@@ -23,8 +24,9 @@ MCP-driven registry for household devices, parts and purchase documents. There i
 src/
   assets/       asset entity, service, warranty computation, MCP-facing views
   documents/    document entity, file storage, OCR service, document service
+  barcodes/     public product database lookup (Open Food Facts)
   search/       FTS5 index maintenance and query service
-  mcp/          MCP tool providers (asset tools, document tools, search tools)
+  mcp/          MCP tool providers (asset tools, document tools, search tools, barcode tools)
   config/       typed environment configuration
   database/     TypeORM bootstrap
   common/       date utilities
@@ -50,6 +52,7 @@ Configuration is optional — everything has sensible defaults. Copy `.env.examp
 | `PORT` | `3000` | HTTP port (only in `http` mode, endpoint at `/mcp`) |
 | `OCR_ENABLED` | `true` | Auto-OCR images when tesseract is installed |
 | `OCR_LANGUAGES` | `eng` | Tesseract language codes, e.g. `pol+eng` (requires the language data) |
+| `BARCODE_OUTER_ENABLED` | `true` | Let `lookup_barcode` query the public Open Food Facts database (no API key needed) |
 
 ## Running
 
@@ -89,6 +92,7 @@ The server sends model-facing `instructions` on connect, explaining the asset/pa
 | `get_asset` | Full detail: computed warranty, direct parts, parent, documents incl. OCR text |
 | `list_assets` | Browse with filters (query, type, tag, parent) and paging |
 | `search` | FTS5 across assets and document text |
+| `lookup_barcode` | Match a barcode against the registry, then public product databases; for appliances it points the agent to model-number search |
 | `add_document` | Attach a receipt/manual/photo (base64): a single file, a multi-page document via `pages`, or both; auto-OCR for images |
 | `read_document` | Read metadata and pages; `includeContent=true` returns images as native image blocks, `page=N` reads one page |
 | `delete_document` | Delete the document, its pages and their stored files |
@@ -121,6 +125,15 @@ A manual without a single stored file is added page by page — the agent reads 
 ```
 
 `search` returns page-level hits with the page number, and `read_document` with `page=N` returns that page (image content comes back as a native image block for vision-capable agents).
+
+### Barcodes
+
+A barcode is only an identifier (GTIN/EAN) — the product data lives in external databases. `lookup_barcode` therefore works in two steps:
+
+1. **Registry first** — if an asset is already stored with this barcode, you get its id (deduplication: "this is the washing machine I already have").
+2. **Public databases second** — [Open Food Facts](https://world.openfoodfacts.org) (free, no API key) resolves food and cosmetics barcodes. Household electronics (washing machines, drones, 3D printers) are rarely there; for those, read the **model number** from the rating plate and let the agent search the web for it — that is where manuals, specs and firmware live.
+
+Set `BARCODE_OUTER_ENABLED=false` to disable the external call and keep lookups fully local.
 
 ## OCR
 

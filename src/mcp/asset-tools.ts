@@ -27,6 +27,10 @@ const createAssetSchema = z.object({
     .describe('Warranty length in months; the end date is computed from purchaseDate when warrantyExpiresAt is absent'),
   warrantyExpiresAt: z.string().nullish().describe('Explicit warranty end date as ISO date YYYY-MM-DD'),
   serialNumber: z.string().nullish().describe('Serial number, if any'),
+  barcode: z
+    .string()
+    .nullish()
+    .describe('Product barcode (EAN/UPC/GTIN) printed on the packaging or rating plate'),
   location: z.string().nullish().describe('Where the asset is kept, e.g. "shelf in the garage"'),
   parentId: z
     .string()
@@ -70,7 +74,7 @@ export class AssetTools {
   @Tool({
     name: 'create_asset',
     description:
-      'Create an asset: a device, gadget or possession (drone, guitar, laptop, tool...). Register parts and components by passing parentId of the parent asset. Store purchaseDate, warrantyMonths/warrantyExpiresAt and serialNumber here so questions like "when was it bought and is the warranty still valid?" can be answered later.',
+      'Create an asset: a device, gadget or possession (drone, guitar, laptop, tool...). Register parts and components by passing parentId of the parent asset. Store purchaseDate, warrantyMonths/warrantyExpiresAt, serialNumber and barcode here so questions like "when was it bought and is the warranty still valid?" can be answered later.',
     inputSchema: createAssetSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   })

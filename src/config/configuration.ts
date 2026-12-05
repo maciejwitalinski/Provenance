@@ -16,6 +16,9 @@ export interface AppConfig {
     enabled: boolean;
     languages: string;
   };
+  barcode: {
+    outerEnabled: boolean;
+  };
 }
 
 const toBoolean = (value: string | undefined, fallback: boolean): boolean =>
@@ -43,5 +46,8 @@ export const configuration = (): AppConfig => ({
   ocr: {
     enabled: toBoolean(process.env.OCR_ENABLED, true),
     languages: process.env.OCR_LANGUAGES ?? 'eng',
+  },
+  barcode: {
+    outerEnabled: toBoolean(process.env.BARCODE_OUTER_ENABLED, true),
   },
 });

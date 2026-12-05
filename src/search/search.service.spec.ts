@@ -84,6 +84,13 @@ describe('SearchService', () => {
     expect(assets).toHaveLength(2);
   });
 
+  it('finds assets by barcode', async () => {
+    const asset = await context.assets.create({ name: 'Bosch pralka', barcode: '5901234123455' });
+    const { assets } = await context.search.search('5901234123455');
+    expect(assets).toHaveLength(1);
+    expect(assets[0].id).toBe(asset.id);
+  });
+
   it('finds page text of multi-page documents', async () => {
     const asset = await context.assets.create({ name: 'Ibanez AS53C' });
     await context.documents.add({

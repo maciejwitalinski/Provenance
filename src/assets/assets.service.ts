@@ -17,6 +17,7 @@ export interface CreateAssetInput {
   warrantyMonths?: number | null;
   warrantyExpiresAt?: string | null;
   serialNumber?: string | null;
+  barcode?: string | null;
   location?: string | null;
   parentId?: string | null;
   tags?: string[] | null;
@@ -94,6 +95,7 @@ export class AssetsService {
         warrantyMonths: normalizeWarrantyMonths(input.warrantyMonths),
         warrantyExpiresAt: normalizeDate(input.warrantyExpiresAt, 'warrantyExpiresAt'),
         serialNumber: normalizeText(input.serialNumber),
+        barcode: normalizeText(input.barcode),
         location: normalizeText(input.location),
         parentId,
         tags: normalizeTags(input.tags),
@@ -133,6 +135,9 @@ export class AssetsService {
     }
     if (patch.serialNumber !== undefined) {
       asset.serialNumber = normalizeText(patch.serialNumber);
+    }
+    if (patch.barcode !== undefined) {
+      asset.barcode = normalizeText(patch.barcode);
     }
     if (patch.location !== undefined) {
       asset.location = normalizeText(patch.location);
@@ -196,6 +201,14 @@ export class AssetsService {
 
   async findChildren(parentId: string): Promise<Asset[]> {
     return this.assets.find({ where: { parentId }, order: { name: 'ASC' } });
+  }
+
+  async findByBarcode(barcode: string): Promise<Asset[]> {
+    const trimmed = barcode?.trim();
+    if (!trimmed) {
+      return [];
+    }
+    return this.assets.find({ where: { barcode: trimmed }, order: { createdAt: 'DESC' } });
   }
 
   async list(filter: ListAssetsFilter): Promise<PagedAssets> {
