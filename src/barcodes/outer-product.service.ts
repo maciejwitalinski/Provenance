@@ -13,8 +13,16 @@ export interface OuterProduct {
   imageUrl: string | null;
 }
 
+export const OUTER_LOOKUP_SOURCES = {
+  openfoodfacts: 'openfoodfacts',
+  disabled: 'disabled',
+  unavailable: 'unavailable',
+} as const;
+
+export type OuterLookupSource = (typeof OUTER_LOOKUP_SOURCES)[keyof typeof OUTER_LOOKUP_SOURCES];
+
 export interface OuterLookupResult {
-  source: 'openfoodfacts' | 'disabled' | 'unavailable';
+  source: OuterLookupSource;
   product: OuterProduct | null;
 }
 
@@ -47,7 +55,7 @@ export class OuterProductService {
 
   async lookup(barcode: string): Promise<OuterLookupResult> {
     if (!this.config.getOrThrow<boolean>('barcode.outerEnabled')) {
-      return { source: 'disabled', product: null };
+      return { source: OUTER_LOOKUP_SOURCES.disabled, product: null };
     }
     try {
       const response = await fetch(
@@ -58,14 +66,14 @@ export class OuterProductService {
         },
       );
       if (response.status === 404) {
-        return { source: 'openfoodfacts', product: null };
+        return { source: OUTER_LOOKUP_SOURCES.openfoodfacts, product: null };
       }
       if (!response.ok) {
-        return { source: 'unavailable', product: null };
+        return { source: OUTER_LOOKUP_SOURCES.unavailable, product: null };
       }
-      return { source: 'openfoodfacts', product: normalizeOffProduct(await response.json()) };
+      return { source: OUTER_LOOKUP_SOURCES.openfoodfacts, product: normalizeOffProduct(await response.json()) };
     } catch {
-      return { source: 'unavailable', product: null };
+      return { source: OUTER_LOOKUP_SOURCES.unavailable, product: null };
     }
   }
 }

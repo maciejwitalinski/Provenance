@@ -28,7 +28,13 @@ export interface AddDocumentInput {
   pages?: AddDocumentPageInput[] | null;
 }
 
-export type OcrOutcome = 'done' | 'skipped' | 'failed';
+export const OCR_OUTCOMES = {
+  done: 'done',
+  skipped: 'skipped',
+  failed: 'failed',
+} as const;
+
+export type OcrOutcome = (typeof OCR_OUTCOMES)[keyof typeof OCR_OUTCOMES];
 
 export interface PageOcrOutcome {
   pageNumber: number;
@@ -184,41 +190,41 @@ export class DocumentsService {
 
   private async applyMainFileOcr(document: Document): Promise<OcrOutcome> {
     if (document.ocrText) {
-      return 'done';
+      return OCR_OUTCOMES.done;
     }
     if (!document.storagePath || !document.mimeType?.startsWith('image/')) {
-      return 'skipped';
+      return OCR_OUTCOMES.skipped;
     }
     try {
       const text = await this.ocr.extract(this.storage.resolve(document.storagePath));
       if (!text) {
-        return 'skipped';
+        return OCR_OUTCOMES.skipped;
       }
       document.ocrText = text;
       await this.documents.save(document);
-      return 'done';
+      return OCR_OUTCOMES.done;
     } catch {
-      return 'failed';
+      return OCR_OUTCOMES.failed;
     }
   }
 
   private async applyPageOcr(page: DocumentPage): Promise<OcrOutcome> {
     if (page.ocrText) {
-      return 'done';
+      return OCR_OUTCOMES.done;
     }
     if (!page.storagePath || !page.mimeType?.startsWith('image/')) {
-      return 'skipped';
+      return OCR_OUTCOMES.skipped;
     }
     try {
       const text = await this.ocr.extract(this.storage.resolve(page.storagePath));
       if (!text) {
-        return 'skipped';
+        return OCR_OUTCOMES.skipped;
       }
       page.ocrText = text;
       await this.pages.save(page);
-      return 'done';
+      return OCR_OUTCOMES.done;
     } catch {
-      return 'failed';
+      return OCR_OUTCOMES.failed;
     }
   }
 

@@ -1,7 +1,13 @@
 import { addMonths, isIsoDate, todayIso } from '../common/dates.js';
 import { Asset } from './asset.entity.js';
 
-export type WarrantyStatus = 'active' | 'expired' | 'unknown';
+export const WARRANTY_STATUSES = {
+  active: 'active',
+  expired: 'expired',
+  unknown: 'unknown',
+} as const;
+
+export type WarrantyStatus = (typeof WARRANTY_STATUSES)[keyof typeof WARRANTY_STATUSES];
 
 export interface WarrantyInfo {
   status: WarrantyStatus;
@@ -28,7 +34,11 @@ export const resolveWarrantyEnd = (asset: Asset): string | null => {
 export const describeWarranty = (asset: Asset): WarrantyInfo => {
   const endsAt = resolveWarrantyEnd(asset);
   const status: WarrantyStatus =
-    endsAt === null ? 'unknown' : endsAt < todayIso() ? 'expired' : 'active';
+    endsAt === null
+      ? WARRANTY_STATUSES.unknown
+      : endsAt < todayIso()
+        ? WARRANTY_STATUSES.expired
+        : WARRANTY_STATUSES.active;
   return {
     status,
     purchaseDate: asset.purchaseDate,
