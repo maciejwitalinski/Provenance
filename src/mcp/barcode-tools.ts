@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { Tool } from '@nestjs/mcp';
 import { z } from 'zod';
 import { AssetsService } from '../assets/assets.service.js';
-import { OuterLookupResult, OuterProduct, OuterProductService } from '../barcodes/outer-product.service.js';
+import {
+  OUTER_LOOKUP_SOURCES,
+  OuterLookupResult,
+  OuterProduct,
+  OuterProductService,
+} from '../barcodes/outer-product.service.js';
 
 const lookupBarcodeSchema = z.object({
   barcode: z
@@ -11,7 +16,12 @@ const lookupBarcodeSchema = z.object({
     .describe('Barcode value as printed under the bars, e.g. an EAN-13 or UPC-A code'),
 });
 
-export type BarcodeLookupSource = 'local' | OuterLookupResult['source'];
+export const BARCODE_SOURCES = {
+  local: 'local',
+  ...OUTER_LOOKUP_SOURCES,
+} as const;
+
+export type BarcodeLookupSource = (typeof BARCODE_SOURCES)[keyof typeof BARCODE_SOURCES];
 
 export interface BarcodeMatch {
   id: string;
@@ -57,7 +67,7 @@ export class BarcodeTools {
         barcode,
         matches: matches.map((asset) => ({ id: asset.id, name: asset.name, type: asset.type })),
         product: null,
-        source: 'local',
+        source: BARCODE_SOURCES.local,
         hint: 'Already registered in the registry — call get_asset with the matching id for full details.',
       };
     }
