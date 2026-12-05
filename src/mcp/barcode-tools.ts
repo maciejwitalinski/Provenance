@@ -40,7 +40,7 @@ export class BarcodeTools {
   @Tool({
     name: 'lookup_barcode',
     description:
-      'Look up a product barcode (tool name: "lookup_barcode"). First checks the registry for assets already stored with this barcode, then asks the public Open Food Facts database, which covers food and cosmetics but rarely household electronics. If nothing is found, use the model number from the rating plate and search the web for it instead.',
+      'Look up a product barcode. First checks the registry for assets already stored with this barcode, then asks the public Open Food Facts database, which covers food and cosmetics but rarely household electronics. If nothing is found, use the model number from the rating plate and search the web for it instead.',
     inputSchema: lookupBarcodeSchema,
     annotations: {
       readOnlyHint: true,
