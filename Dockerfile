@@ -9,6 +9,7 @@ RUN npm run build
 
 # Runtime stage
 FROM node:22-slim
+LABEL io.modelcontextprotocol.server.name="io.github.maciejwitalinski/provenance"
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
