@@ -1,10 +1,21 @@
 {
-  "name": "provenance",
+  "name": "@mwitalinski/provenance",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "mcpName": "io.github.maciejwitalinski/provenance",
   "description": "MCP-driven registry for household devices, parts and purchase documents",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/maciejwitalinski/Provenance.git"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "nest build",
     "start": "node dist/main.js",
