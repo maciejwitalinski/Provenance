@@ -229,3 +229,7 @@ Schema changes during development rely on `DB_SYNCHRONIZE=true` (default). For a
 - Best-effort PDF text extraction (e.g. pdftotext) as another automatic extractor next to tesseract
 - Attachment kinds beyond documents (e.g. build logs, firmware versions)
 - Optional read-only REST/health endpoints for monitoring
+
+## Support
+
+If provenance is useful to you, consider buying me a coffee: https://buycoffee.to/mwitalinski ☕
