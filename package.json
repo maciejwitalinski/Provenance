@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "mcpName": "io.github.maciejwitalinski/provenance",
   "description": "MCP-driven registry for household devices, parts and purchase documents",
   "scripts": {
     "build": "nest build",
