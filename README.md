@@ -131,6 +131,18 @@ npm start              # stdio server (default)
 MCP_TRANSPORT=http npm start   # HTTP server on http://localhost:3000/mcp
 ```
 
+### Run it with Docker
+
+A prebuilt image is published on GHCR:
+
+```bash
+docker run -i --rm \
+  -v ./data:/app/data \
+  ghcr.io/maciejwitalinski/provenance:v0.1.0
+```
+
+The volume keeps the SQLite database and documents under `./data` on your disk — everything stays local. Pass configuration through `-e` (e.g. `-e BARCODE_OUTER_ENABLED=false`). The image is also listed in the [GitHub MCP Registry](https://github.com/modelcontextprotocol/registry) as `io.github.maciejwitalinski/provenance`, so MCP clients that resolve servers from the registry can find it.
+
 ### Connecting an agent
 
 Any MCP client works. Example configuration for a client that spawns local servers:
