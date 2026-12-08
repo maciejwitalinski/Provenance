@@ -2,6 +2,9 @@
 
 MCP-driven registry for household devices, parts and purchase documents. There is no UI on purpose: the whole interface is an AI agent talking to the MCP server. Ask "when was my Ibanez guitar bought and until when is the warranty valid?" and the agent finds the asset, reads the purchase date and warranty, and answers.
 
+
+[![Provenance MCP server](https://mcprush.com/badge/maciejwitalinski-provenance-mcp/card.svg)](https://mcprush.com/to/maciejwitalinski-provenance-mcp?ref=badge)
+
 ## What it does
 
 - **Assets** — anything worth tracking: a drone you built, a guitar, a laptop, a tool. Each asset can carry a purchase date, warranty (months or explicit end date), serial number, location, tags and arbitrary metadata.
